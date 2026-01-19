@@ -36,7 +36,7 @@ export default function RegisterAdminPage() {
 
             // Simulate API call
             setTimeout(() => {
-                router.push('/login');
+                router.push('/login-admin');
             }, 1000);
         } catch (err) {
             setError(err.message || 'Registration failed');
@@ -127,8 +127,8 @@ export default function RegisterAdminPage() {
 
                         <p className="text-center text-sm text-gray-400 mt-4">
                             Already have an account?{' '}
-                            <Link href="/login" className="text-nexavvy-cyan hover:text-nexavvy-green">
-                                Sign in
+                            <Link href="/login-admin" className="text-nexavvy-cyan hover:text-nexavvy-green">
+                                Admin Sign in
                             </Link>
                         </p>
 

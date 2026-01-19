@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { api } from '@/lib/apiClient';
 import useAuthStore from '@/store/authStore';
-import { Loader2, LogIn } from 'lucide-react';
+import { Loader2, LogIn, Shield } from 'lucide-react';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -46,24 +47,13 @@ export default function LoginPage() {
         }
     };
 
-    // Demo credentials helper
-    const fillDemoCredentials = (role) => {
-        const demoCredentials = {
-            partner: { email: 'partner@demo.com', password: 'partner123' },
-            admin: { email: 'admin@demo.com', password: 'admin123' },
-        };
-
-        document.querySelector('input[name="email"]').value = demoCredentials[role].email;
-        document.querySelector('input[name="password"]').value = demoCredentials[role].password;
-    };
-
     return (
         <Card className="animate-slide-up">
             <div className="text-center mb-8">
                 <h1 className="text-3xl font-bold gradient-text mb-2">
                     FT Nexavvy
                 </h1>
-                <p className="text-gray-400">NBP Partner Dashboard</p>
+                <p className="text-gray-400">Partner Login</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -120,29 +110,28 @@ export default function LoginPage() {
                 </Button>
             </form>
 
-            {/* Demo Credentials */}
+            {/* Registration Link */}
+            <div className="mt-6 text-center">
+                <p className="text-sm text-gray-400">
+                    Don't have an account?{' '}
+                    <Link href="/register" className="text-nexavvy-cyan hover:text-nexavvy-green transition-colors font-medium">
+                        Register as Partner
+                    </Link>
+                </p>
+            </div>
+
+            {/* Admin Login Button */}
             <div className="mt-6 pt-6 border-t border-nexavvy-cyan/20">
-                <p className="text-sm text-gray-400 mb-3 text-center">Demo Credentials:</p>
-                <div className="flex gap-2">
+                <Link href="/login-admin">
                     <Button
                         type="button"
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => fillDemoCredentials('partner')}
+                        variant="secondary"
+                        className="w-full"
                     >
-                        Partner Demo
+                        <Shield size={20} />
+                        Admin Login
                     </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => fillDemoCredentials('admin')}
-                    >
-                        Admin Demo
-                    </Button>
-                </div>
+                </Link>
             </div>
         </Card>
     );
