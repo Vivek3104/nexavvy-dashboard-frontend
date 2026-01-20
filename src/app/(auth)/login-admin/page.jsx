@@ -44,6 +44,13 @@ export default function AdminLoginPage() {
             // Redirect to admin dashboard
             router.push('/admin');
         } catch (err) {
+            // Check if user needs verification
+            if (err.response?.data?.requiresVerification) {
+                const userId = err.response.data.userId;
+                router.push(`/verify-otp?userId=${userId}&email=${encodeURIComponent(data.email)}`);
+                return;
+            }
+
             setError(err.response?.data?.message || 'Invalid credentials');
         } finally {
             setIsLoading(false);
@@ -126,7 +133,7 @@ export default function AdminLoginPage() {
                 </p>
             </div>
 
-            {/* Back to Partner Login */}
+            {/* Back to User Login */}
             <div className="mt-6 pt-6 border-t border-nexavvy-cyan/20">
                 <Link href="/login">
                     <Button
@@ -135,7 +142,7 @@ export default function AdminLoginPage() {
                         className="w-full"
                     >
                         <ArrowLeft size={20} />
-                        Back to Partner Login
+                        Back to User Login
                     </Button>
                 </Link>
             </div>

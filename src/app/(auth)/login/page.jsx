@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import Input from '@/components/ui/Input';
@@ -9,13 +9,24 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { api } from '@/lib/apiClient';
 import useAuthStore from '@/store/authStore';
-import { Loader2, LogIn, Shield } from 'lucide-react';
+import { Loader2, LogIn, Shield, CheckCircle } from 'lucide-react';
+import axios from 'axios';
 
 export default function LoginPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { login } = useAuthStore();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
+
+    useEffect(() => {
+        const verified = searchParams.get('verified');
+        const message = searchParams.get('message');
+        if (verified === 'true' && message) {
+            setSuccessMessage(decodeURIComponent(message));
+        }
+    }, [searchParams]);
 
     const {
         register,
@@ -28,18 +39,23 @@ export default function LoginPage() {
         setError('');
 
         try {
-            const response = await api.login(data);
-            const { token, user } = response.data;
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+            const response = await axios.post(`${API_URL}/auth/login`, {
+                mobile: data.mobile,
+                password: data.password,
+            });
 
-            // Save to store
-            login(user, token);
-
-            // Redirect based on role
-            if (user.role === 'admin') {
-                router.push('/admin');
-            } else {
-                router.push('/dashboard');
+            // Check if OTP is required (always true in new flow)
+            if (response.data.requiresOTP) {
+                const { userId, mobile, email } = response.data;
+                router.push(`/verify-otp?userId=${userId}&mobile=${encodeURIComponent(mobile)}&email=${encodeURIComponent(email)}&purpose=login`);
+                return;
             }
+
+            // Fallback (shouldn't happen)
+            const { token, user } = response.data;
+            login(user, token);
+            router.push('/dashboard');
         } catch (err) {
             setError(err.response?.data?.message || 'Invalid credentials');
         } finally {
@@ -53,10 +69,17 @@ export default function LoginPage() {
                 <h1 className="text-3xl font-bold gradient-text mb-2">
                     FT Nexavvy
                 </h1>
-                <p className="text-gray-400">Partner Login</p>
+                <p className="text-gray-400">User Login</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                {successMessage && (
+                    <div className="p-4 bg-green-500/10 border border-green-500 rounded-lg text-green-500 text-sm flex items-center gap-2">
+                        <CheckCircle size={16} />
+                        {successMessage}
+                    </div>
+                )}
+
                 {error && (
                     <div className="p-4 bg-red-500/10 border border-red-500 rounded-lg text-red-500 text-sm">
                         {error}
@@ -64,17 +87,13 @@ export default function LoginPage() {
                 )}
 
                 <Input
-                    label="Email Address"
-                    type="email"
-                    placeholder="your@email.com"
-                    {...register('email', {
-                        required: 'Email is required',
-                        pattern: {
-                            value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                            message: 'Invalid email address'
-                        }
+                    label="WhatsApp / Mobile Number"
+                    type="tel"
+                    placeholder="+919876543210"
+                    {...register('mobile', {
+                        required: 'Mobile number is required'
                     })}
-                    error={errors.email?.message}
+                    error={errors.mobile?.message}
                 />
 
                 <Input
@@ -115,7 +134,7 @@ export default function LoginPage() {
                 <p className="text-sm text-gray-400">
                     Don't have an account?{' '}
                     <Link href="/register" className="text-nexavvy-cyan hover:text-nexavvy-green transition-colors font-medium">
-                        Register as Partner
+                        Register as User
                     </Link>
                 </p>
             </div>

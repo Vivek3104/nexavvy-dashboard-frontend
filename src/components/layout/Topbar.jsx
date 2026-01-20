@@ -2,6 +2,7 @@
 
 import { Bell, User } from 'lucide-react';
 import useAuthStore from '@/store/authStore';
+import NotificationDropdown from './NotificationDropdown';
 
 export default function Topbar({ title }) {
     const { user } = useAuthStore();
@@ -18,10 +19,7 @@ export default function Topbar({ title }) {
 
                 <div className="flex items-center gap-4">
                     {/* Notifications */}
-                    <button className="relative p-2 text-gray-400 hover:text-white transition-colors">
-                        <Bell size={24} />
-                        <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-                    </button>
+                    <NotificationDropdown userRole={user?.role} />
 
                     {/* User Avatar */}
                     <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-nexavvy-dark-secondary transition-colors cursor-pointer">

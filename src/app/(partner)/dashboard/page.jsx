@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { TrendingUp, Users, FileText, CheckCircle } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Topbar from '@/components/layout/Topbar';
+import ProfileCompletionBanner from '@/components/dashboard/ProfileCompletionBanner';
 import { api } from '@/lib/apiClient';
 
-export default function PartnerDashboard() {
+export default function UserDashboard() {
     const [stats, setStats] = useState({
         totalLeads: 0,
         pendingLeads: 0,
@@ -73,6 +74,9 @@ export default function PartnerDashboard() {
     return (
         <div className="p-6 space-y-6">
             <Topbar title="Dashboard" />
+
+            {/* Profile Completion Banner */}
+            <ProfileCompletionBanner profileScore={25} />
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

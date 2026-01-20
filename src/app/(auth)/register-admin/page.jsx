@@ -5,15 +5,15 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
-import { Shield } from 'lucide-react';
+import { Shield, Loader2 } from 'lucide-react';
+import axios from 'axios';
 
 export default function RegisterAdminPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [formData, setFormData] = useState({
-        firstName: '',
-        lastName: '',
+        name: '',
         email: '',
         mobile: '',
         password: '',
@@ -29,17 +29,27 @@ export default function RegisterAdminPage() {
             return;
         }
 
+        if (formData.password.length < 6) {
+            setError('Password must be at least 6 characters');
+            return;
+        }
+
         setLoading(true);
         try {
-            // TODO: Call API /api/auth/register-admin
-            console.log('Admin registration data:', formData);
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
-            // Simulate API call
-            setTimeout(() => {
-                router.push('/login-admin');
-            }, 1000);
+            const response = await axios.post(`${API_URL}/auth/register-admin`, {
+                name: formData.name,
+                email: formData.email,
+                mobile: formData.mobile,
+                password: formData.password,
+            });
+
+            // Redirect to OTP verification
+            const { userId, email, mobile } = response.data.data;
+            router.push(`/verify-otp?userId=${userId}&email=${encodeURIComponent(email)}&mobile=${encodeURIComponent(mobile)}`);
         } catch (err) {
-            setError(err.message || 'Registration failed');
+            setError(err.response?.data?.message || 'Registration failed. Please try again.');
             setLoading(false);
         }
     };
@@ -65,23 +75,13 @@ export default function RegisterAdminPage() {
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <Input
-                                label="First Name"
-                                value={formData.firstName}
-                                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                                placeholder="John"
-                                required
-                            />
-
-                            <Input
-                                label="Last Name"
-                                value={formData.lastName}
-                                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                                placeholder="Doe"
-                                required
-                            />
-                        </div>
+                        <Input
+                            label="Full Name"
+                            value={formData.name}
+                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            placeholder="John Doe"
+                            required
+                        />
 
                         <Input
                             label="Email Address"
@@ -93,11 +93,11 @@ export default function RegisterAdminPage() {
                         />
 
                         <Input
-                            label="Mobile Number"
+                            label="WhatsApp Number"
                             type="tel"
                             value={formData.mobile}
                             onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                            placeholder="9876543210"
+                            placeholder="+919876543210"
                             required
                         />
 
@@ -121,7 +121,14 @@ export default function RegisterAdminPage() {
 
                         <div className="pt-4">
                             <Button type="submit" variant="primary" className="w-full" disabled={loading}>
-                                {loading ? 'Creating Account...' : 'Create Admin Account'}
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="animate-spin" size={20} />
+                                        Creating Account...
+                                    </>
+                                ) : (
+                                    'Create Admin Account'
+                                )}
                             </Button>
                         </div>
 
@@ -133,9 +140,9 @@ export default function RegisterAdminPage() {
                         </p>
 
                         <p className="text-center text-sm text-gray-400">
-                            Register as partner?{' '}
+                            Register as user?{' '}
                             <Link href="/register" className="text-nexavvy-cyan hover:text-nexavvy-green">
-                                Partner Registration
+                                User Registration
                             </Link>
                         </p>
                     </form>
