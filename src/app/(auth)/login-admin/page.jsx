@@ -77,17 +77,17 @@ export default function AdminLoginPage() {
                 )}
 
                 <Input
-                    label="Admin Email"
-                    type="email"
-                    placeholder="admin@nexavvy.com"
-                    {...register('email', {
-                        required: 'Email is required',
-                        pattern: {
-                            value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                            message: 'Invalid email address'
+                    label="Mobile Number"
+                    type="tel"
+                    placeholder="9876543210"
+                    {...register('mobile', {
+                        required: 'Mobile number is required',
+                        minLength: {
+                            value: 10,
+                            message: 'Mobile number must be at least 10 digits'
                         }
                     })}
-                    error={errors.email?.message}
+                    error={errors.mobile?.message}
                 />
 
                 <Input

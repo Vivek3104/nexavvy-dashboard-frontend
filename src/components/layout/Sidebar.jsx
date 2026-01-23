@@ -13,15 +13,49 @@ import {
     X,
     DollarSign,
     CheckCircle,
+    UserCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import useAuthStore from '@/store/authStore';
 import { logout } from '@/lib/auth';
+import axios from 'axios';
 
 export default function Sidebar({ role = 'partner' }) {
     const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(false);
     const { user } = useAuthStore();
+    const [profilePic, setProfilePic] = useState(null);
+
+    useEffect(() => {
+        // Fetch profile picture for admin
+        if (role === 'admin') {
+            fetchAdminProfile();
+        }
+    }, [role]);
+
+    const fetchAdminProfile = async () => {
+        try {
+            const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+            const BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5000';
+            const token = localStorage.getItem('token');
+
+            const response = await axios.get(`${API_URL}/admin/profile`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            if (response.data.data?.profilePic) {
+                let picUrl = response.data.data.profilePic;
+                // If the URL starts with /uploads, prepend the base URL
+                if (picUrl.startsWith('/uploads')) {
+                    picUrl = `${BASE_URL}${picUrl}`;
+                }
+                console.log('Sidebar - Profile picture URL:', picUrl);
+                setProfilePic(picUrl);
+            }
+        } catch (error) {
+            console.error('Error fetching admin profile:', error);
+        }
+    };
 
     const partnerLinks = [
         { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -36,6 +70,7 @@ export default function Sidebar({ role = 'partner' }) {
         { href: '/admin/approvals', label: 'Lead Approvals', icon: CheckCircle },
         { href: '/admin/partners', label: 'Partners', icon: Users },
         { href: '/admin/commissions', label: 'Commissions', icon: DollarSign },
+        { href: '/admin/profile', label: 'Profile', icon: UserCircle },
     ];
 
     const links = role === 'admin' ? adminLinks : partnerLinks;
@@ -101,9 +136,22 @@ export default function Sidebar({ role = 'partner' }) {
 
                     {/* User Info & Logout */}
                     <div className="p-4 border-t border-nexavvy-cyan/20">
-                        <div className="mb-3 p-3 bg-nexavvy-dark-card rounded-lg">
-                            <p className="text-sm font-medium text-white">{user?.name || 'User'}</p>
-                            <p className="text-xs text-gray-400">{user?.email || 'user@example.com'}</p>
+                        <div className="mb-3 p-3 bg-nexavvy-dark-card rounded-lg flex items-center gap-3">
+                            {profilePic ? (
+                                <img
+                                    src={profilePic}
+                                    alt="Profile"
+                                    className="w-10 h-10 rounded-full object-cover border-2 border-nexavvy-cyan"
+                                />
+                            ) : (
+                                <div className="w-10 h-10 rounded-full bg-gradient-nexavvy flex items-center justify-center text-white font-bold">
+                                    {user?.name?.charAt(0)?.toUpperCase() || 'A'}
+                                </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-white truncate">{user?.name || 'User'}</p>
+                                <p className="text-xs text-gray-400 truncate">{user?.email || 'user@example.com'}</p>
+                            </div>
                         </div>
 
                         <button

@@ -9,9 +9,7 @@ export const loginSchema = z.object({
 // Lead submission validation schema
 export const leadSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name is too long'),
-    mobile: z.string()
-        .regex(/^[0-9]{10}$/, 'Mobile number must be 10 digits')
-        .or(z.string().regex(/^\+[0-9]{1,3}[0-9]{10}$/, 'Invalid mobile number format')),
+    mobile: z.string().min(10, 'Mobile number must be at least 10 digits'),
     email: z.string().email('Invalid email address'),
     city: z.string().min(2, 'City is required').max(100, 'City name is too long'),
     businessName: z.string().min(2, 'Business name is required').max(200, 'Business name is too long'),
@@ -29,10 +27,7 @@ export const leadUpdateSchema = z.object({
 // Profile update schema
 export const profileUpdateSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name is too long'),
-    phone: z.string()
-        .regex(/^[0-9]{10}$/, 'Phone number must be 10 digits')
-        .or(z.string().regex(/^\+[0-9]{1,3}[0-9]{10}$/, 'Invalid phone number format'))
-        .optional(),
+    phone: z.string().min(10, 'Phone number must be at least 10 digits').optional(),
     avatar: z.string().url('Invalid avatar URL').optional(),
 });
 

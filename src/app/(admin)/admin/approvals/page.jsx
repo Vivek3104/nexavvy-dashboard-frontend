@@ -1,18 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, Filter, Eye, Edit, Trash2 } from 'lucide-react';
+import { Search, CheckCircle, XCircle, Eye, Filter } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Topbar from '@/components/layout/Topbar';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 
-export default function AdminLeadsPage() {
+export default function LeadApprovalsPage() {
     const router = useRouter();
     const [leads, setLeads] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('all');
+    const [activeTab, setActiveTab] = useState('pending');
     const [searchQuery, setSearchQuery] = useState('');
     const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, pages: 0 });
 
@@ -26,11 +26,7 @@ export default function AdminLeadsPage() {
             const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
             const token = localStorage.getItem('token');
 
-            let url = `${API_URL}/leads?page=${pagination.page}&limit=${pagination.limit}`;
-
-            if (activeTab !== 'all') {
-                url = `${API_URL}/leads/status/${activeTab}?page=${pagination.page}&limit=${pagination.limit}`;
-            }
+            let url = `${API_URL}/leads/status/${activeTab}?page=${pagination.page}&limit=${pagination.limit}`;
 
             if (searchQuery) {
                 url += `&search=${searchQuery}`;
@@ -44,6 +40,8 @@ export default function AdminLeadsPage() {
             setPagination(response.data.pagination);
         } catch (error) {
             console.error('Error fetching leads:', error);
+            // Set empty array on error to prevent UI issues
+            setLeads([]);
         } finally {
             setIsLoading(false);
         }
@@ -54,10 +52,12 @@ export default function AdminLeadsPage() {
         fetchLeads();
     };
 
-    const handleStatusChange = async (leadId, newStatus) => {
+    const handleApproval = async (leadId, approved) => {
         try {
             const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
             const token = localStorage.getItem('token');
+
+            const newStatus = approved ? 'pipeline' : 'rejected';
 
             await axios.put(
                 `${API_URL}/leads/${leadId}/status`,
@@ -65,17 +65,17 @@ export default function AdminLeadsPage() {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
+            // Refresh the leads list
             fetchLeads();
         } catch (error) {
-            console.error('Error updating status:', error);
+            console.error('Error updating lead status:', error);
+            alert('Failed to update lead status. Please try again.');
         }
     };
 
     const tabs = [
-        { id: 'all', label: 'All Leads', count: pagination.total },
-        { id: 'pending', label: 'Pending', count: 0 },
-        { id: 'pipeline', label: 'Pipeline', count: 0 },
-        { id: 'joined', label: 'Joined', count: 0 },
+        { id: 'pending', label: 'Pending Approval', count: 0 },
+        { id: 'pipeline', label: 'Approved', count: 0 },
         { id: 'rejected', label: 'Rejected', count: 0 },
     ];
 
@@ -91,7 +91,7 @@ export default function AdminLeadsPage() {
 
     return (
         <div className="p-6 space-y-6">
-            <Topbar title="Lead Management" />
+            <Topbar title="Lead Approvals" />
 
             {/* Tabs */}
             <Card>
@@ -109,11 +109,6 @@ export default function AdminLeadsPage() {
                                 }`}
                         >
                             {tab.label}
-                            {tab.id === 'all' && tab.count > 0 && (
-                                <span className="ml-2 px-2 py-0.5 bg-white/20 rounded-full text-xs">
-                                    {tab.count}
-                                </span>
-                            )}
                         </button>
                     ))}
                 </div>
@@ -150,7 +145,6 @@ export default function AdminLeadsPage() {
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">Business</th>
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">Contact</th>
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">City</th>
-                                <th className="text-left p-4 text-sm font-semibold text-gray-400">Type</th>
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">Status</th>
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">Submitted By</th>
                                 <th className="text-left p-4 text-sm font-semibold text-gray-400">Date</th>
@@ -160,13 +154,13 @@ export default function AdminLeadsPage() {
                         <tbody>
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan="9" className="text-center p-8 text-gray-400">
+                                    <td colSpan="8" className="text-center p-8 text-gray-400">
                                         Loading leads...
                                     </td>
                                 </tr>
                             ) : leads.length === 0 ? (
                                 <tr>
-                                    <td colSpan="9" className="text-center p-8 text-gray-400">
+                                    <td colSpan="8" className="text-center p-8 text-gray-400">
                                         No leads found
                                     </td>
                                 </tr>
@@ -188,20 +182,14 @@ export default function AdminLeadsPage() {
                                             <p className="text-xs text-gray-400">{lead.email}</p>
                                         </td>
                                         <td className="p-4 text-white">{lead.city}</td>
-                                        <td className="p-4 text-white text-sm">{lead.businessType}</td>
                                         <td className="p-4">
-                                            <select
-                                                value={lead.status}
-                                                onChange={(e) => handleStatusChange(lead._id, e.target.value)}
+                                            <span
                                                 className={`px-3 py-1 rounded-lg text-sm font-medium border ${getStatusBadge(
                                                     lead.status
-                                                )} bg-transparent cursor-pointer`}
+                                                )}`}
                                             >
-                                                <option value="pending">Pending</option>
-                                                <option value="pipeline">Pipeline</option>
-                                                <option value="joined">Joined</option>
-                                                <option value="rejected">Rejected</option>
-                                            </select>
+                                                {lead.status.charAt(0).toUpperCase() + lead.status.slice(1)}
+                                            </span>
                                         </td>
                                         <td className="p-4">
                                             <p className="text-sm text-white">{lead.submittedBy?.name}</p>
@@ -211,12 +199,33 @@ export default function AdminLeadsPage() {
                                             {new Date(lead.createdAt).toLocaleDateString()}
                                         </td>
                                         <td className="p-4">
-                                            <button
-                                                onClick={() => router.push(`/admin/leads/${lead._id}`)}
-                                                className="p-2 hover:bg-nexavvy-cyan/20 rounded-lg transition-colors"
-                                            >
-                                                <Eye size={18} className="text-nexavvy-cyan" />
-                                            </button>
+                                            <div className="flex gap-2">
+                                                {lead.status === 'pending' && (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleApproval(lead._id, true)}
+                                                            className="p-2 hover:bg-green-500/20 rounded-lg transition-colors"
+                                                            title="Approve"
+                                                        >
+                                                            <CheckCircle size={18} className="text-green-500" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleApproval(lead._id, false)}
+                                                            className="p-2 hover:bg-red-500/20 rounded-lg transition-colors"
+                                                            title="Reject"
+                                                        >
+                                                            <XCircle size={18} className="text-red-500" />
+                                                        </button>
+                                                    </>
+                                                )}
+                                                <button
+                                                    onClick={() => router.push(`/admin/leads/${lead._id}`)}
+                                                    className="p-2 hover:bg-nexavvy-cyan/20 rounded-lg transition-colors"
+                                                    title="View Details"
+                                                >
+                                                    <Eye size={18} className="text-nexavvy-cyan" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
