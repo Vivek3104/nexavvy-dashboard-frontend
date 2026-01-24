@@ -121,8 +121,11 @@ export default function VerifyOTPPage() {
             const purpose = searchParams.get('purpose') || 'login';
 
             if (purpose === 'registration') {
-                // After registration, just redirect to dashboard (they'll see inactive page if needed)
-                router.push('/dashboard');
+                // After registration, redirect to login page
+                // Clear the token and user data since they need to login
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                router.push('/login');
             } else {
                 // After login OTP verification, check if user is active
                 if (!user.isActive) {
