@@ -103,7 +103,7 @@ export default function Sidebar({ role = 'partner' }) {
                             FT Nexavvy
                         </h1>
                         <p className="text-sm text-gray-400 mt-1">
-                            {role === 'admin' ? 'Admin Panel' : 'Partner Dashboard'}
+                            {role === 'admin' ? 'Admin Panel' : 'User Dashboard'}
                         </p>
                     </div>
 

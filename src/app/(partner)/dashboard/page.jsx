@@ -1,11 +1,18 @@
-'use client';
+import LeadTrendsChart from '@/components/dashboard/LeadTrendsChart';
+import LeadStatusChart from '@/components/dashboard/LeadStatusChart';
 
-import { useEffect, useState } from 'react';
-import { TrendingUp, Users, FileText, CheckCircle } from 'lucide-react';
-import Card from '@/components/ui/Card';
-import Topbar from '@/components/layout/Topbar';
-import ProfileCompletionBanner from '@/components/dashboard/ProfileCompletionBanner';
-import { api } from '@/lib/apiClient';
+const MOCK_TRENDS_DATA = [
+    { name: 'Week 1', leads: 4 },
+    { name: 'Week 2', leads: 7 },
+    { name: 'Week 3', leads: 5 },
+    { name: 'Week 4', leads: 8 },
+];
+
+const MOCK_STATUS_DATA = [
+    { name: 'Converted', value: 12 },
+    { name: 'Pending', value: 8 },
+    { name: 'Rejected', value: 4 },
+];
 
 export default function UserDashboard() {
     const [stats, setStats] = useState({
@@ -22,10 +29,6 @@ export default function UserDashboard() {
 
     const fetchStats = async () => {
         try {
-            // Mock data for now - replace with actual API call
-            // const response = await api.getMyStats();
-            // setStats(response.data);
-
             // Mock data
             setStats({
                 totalLeads: 24,
@@ -36,7 +39,8 @@ export default function UserDashboard() {
         } catch (error) {
             console.error('Error fetching stats:', error);
         } finally {
-            setIsLoading(false);
+            // Artificial delay to show transitions/skeletons if needed
+            setTimeout(() => setIsLoading(false), 800);
         }
     };
 
@@ -80,16 +84,20 @@ export default function UserDashboard() {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {statCards.map((stat) => {
+                {statCards.map((stat, index) => {
                     const Icon = stat.icon;
                     return (
-                        <Card key={stat.title} hover className="animate-slide-up">
+                        <Card key={stat.title} hover delay={index * 0.1}>
                             <div className="flex items-center justify-between">
                                 <div>
                                     <p className="text-sm text-gray-400 mb-1">{stat.title}</p>
-                                    <p className="text-3xl font-bold text-white">
-                                        {isLoading ? '...' : stat.value}
-                                    </p>
+                                    {isLoading ? (
+                                        <Skeleton className="h-8 w-16 mt-1" />
+                                    ) : (
+                                        <p className="text-3xl font-bold text-white">
+                                            {stat.value}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className={`p-4 rounded-lg ${stat.bgColor}`}>
                                     <Icon className={stat.color} size={32} />
@@ -100,8 +108,20 @@ export default function UserDashboard() {
                 })}
             </div>
 
+            {/* Analytics Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <Card className="lg:col-span-2" delay={0.4}>
+                    <h3 className="text-lg font-semibold text-white mb-6">Lead Submission Trends</h3>
+                    {isLoading ? <Skeleton className="h-[300px] w-full" /> : <LeadTrendsChart data={MOCK_TRENDS_DATA} />}
+                </Card>
+                <Card delay={0.5}>
+                    <h3 className="text-lg font-semibold text-white mb-6">Lead Status Distribution</h3>
+                    {isLoading ? <Skeleton className="h-[300px] w-full" /> : <LeadStatusChart data={MOCK_STATUS_DATA} />}
+                </Card>
+            </div>
+
             {/* Welcome Section */}
-            <Card className="bg-gradient-nexavvy">
+            <Card className="bg-gradient-nexavvy" delay={0.6}>
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                     <div>
                         <h2 className="text-2xl font-bold text-white mb-2">
@@ -123,8 +143,8 @@ export default function UserDashboard() {
             </Card>
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6">
+                <Card delay={0.7}>
                     <h3 className="text-lg font-semibold text-white mb-4">Recent Activity</h3>
                     <div className="space-y-3">
                         <div className="flex items-center gap-3 p-3 bg-nexavvy-dark rounded-lg">
@@ -151,7 +171,7 @@ export default function UserDashboard() {
                     </div>
                 </Card>
 
-                <Card>
+                <Card delay={0.8}>
                     <h3 className="text-lg font-semibold text-white mb-4">Earning Summary</h3>
                     <div className="space-y-4">
                         <div>

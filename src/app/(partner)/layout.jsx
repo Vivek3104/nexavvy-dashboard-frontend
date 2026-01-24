@@ -3,6 +3,7 @@
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import ProtectedRoute from '@/components/layout/ProtectedRoute';
+import PageTransition from '@/components/layout/PageTransition';
 
 export default function PartnerLayout({ children }) {
     return (
@@ -11,7 +12,9 @@ export default function PartnerLayout({ children }) {
                 <Sidebar role="partner" />
                 <div className="flex-1 flex flex-col overflow-hidden">
                     <main className="flex-1 overflow-y-auto">
-                        {children}
+                        <PageTransition>
+                            {children}
+                        </PageTransition>
                     </main>
                 </div>
             </div>

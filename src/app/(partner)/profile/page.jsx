@@ -1,22 +1,29 @@
 'use client';
 
-import { useState } from 'react';
-import { User, FileText, CreditCard, CheckCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { User, FileText, CreditCard, CheckCircle, Mail, Phone, Lock, ShieldCheck } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
+import Topbar from '@/components/layout/Topbar';
+import { api } from '@/lib/apiClient';
+import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
     const [activeTab, setActiveTab] = useState('personal');
     const [loading, setLoading] = useState(false);
+    const [isFetching, setIsFetching] = useState(true);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [profileScore, setProfileScore] = useState(25);
 
     // Personal Details State
     const [personalData, setPersonalData] = useState({
         firstName: '',
         lastName: '',
+        email: '',
+        mobile: '',
         dateOfBirth: '',
         gender: '',
         street: '',
@@ -31,6 +38,7 @@ export default function ProfilePage() {
         documentType: 'aadhaar',
         documentNumber: '',
         documentImage: null,
+        status: 'pending',
     });
 
     // Bank Details State
@@ -44,64 +52,164 @@ export default function ProfilePage() {
         accountType: 'savings',
     });
 
+    // Security State
+    const [securityData, setSecurityData] = useState({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+    });
+
+    useEffect(() => {
+        fetchProfile();
+    }, []);
+
+    const fetchProfile = async () => {
+        try {
+            setIsFetching(true);
+            const response = await api.getProfile();
+            const data = response.data.data;
+
+            if (data) {
+                setPersonalData({
+                    firstName: data.firstName || '',
+                    lastName: data.lastName || '',
+                    email: data.email || '',
+                    mobile: data.mobile || '',
+                    dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth).toISOString().split('T')[0] : '',
+                    gender: data.gender || '',
+                    street: data.street || '',
+                    city: data.city || '',
+                    state: data.state || '',
+                    pincode: data.pincode || '',
+                    profilePic: data.profilePic || null,
+                });
+
+                if (data.kyc) {
+                    setKycData({
+                        documentType: data.kyc.documentType || 'aadhaar',
+                        documentNumber: data.kyc.documentNumber || '',
+                        documentImage: data.kyc.documentImage || null,
+                        status: data.kyc.status || 'pending',
+                    });
+                }
+
+                if (data.bankDetails) {
+                    setBankData({
+                        accountHolderName: data.bankDetails.accountHolderName || '',
+                        bankName: data.bankDetails.bankName || '',
+                        accountNumber: data.bankDetails.accountNumber || '',
+                        confirmAccountNumber: data.bankDetails.accountNumber || '',
+                        branch: data.bankDetails.branch || '',
+                        ifscCode: data.bankDetails.ifscCode || '',
+                        accountType: data.bankDetails.accountType || 'savings',
+                    });
+                }
+                calculateProfileScore(data);
+            }
+        } catch (err) {
+            console.error('Error fetching profile:', err);
+            toast.error('Failed to load profile data');
+        } finally {
+            setIsFetching(false);
+        }
+    };
+
+    const calculateProfileScore = (data) => {
+        let score = 0;
+        const personalFields = ['firstName', 'lastName', 'dateOfBirth', 'gender', 'street', 'city', 'state', 'pincode'];
+        const filledPersonal = personalFields.filter(f => data[f] && data[f].toString().trim() !== '').length;
+        score += (filledPersonal / personalFields.length) * 40;
+
+        if (data.kyc?.documentNumber && data.kyc?.documentImage) score += 30;
+        if (data.bankDetails?.accountNumber && data.bankDetails?.ifscCode) score += 30;
+
+        setProfileScore(Math.round(score));
+    };
+
     const handlePersonalSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
-        setError('');
-        setSuccess('');
+        const originalData = { ...personalData };
 
-        try {
-            // TODO: Call API to update personal details
-            console.log('Personal data:', personalData);
-            setTimeout(() => {
-                setSuccess('Personal details saved successfully!');
-                setLoading(false);
-            }, 1000);
-        } catch (err) {
-            setError(err.message);
-            setLoading(false);
-        }
+        // Optimistic Update
+        toast.promise(
+            (async () => {
+                setLoading(true);
+                try {
+                    await api.updateProfile(personalData);
+                    fetchProfile();
+                } catch (err) {
+                    setPersonalData(originalData); // Rollback
+                    throw err;
+                } finally {
+                    setLoading(false);
+                }
+            })(),
+            {
+                loading: 'Saving...',
+                success: 'Personal details saved!',
+                error: (err) => err.response?.data?.message || 'Failed to save details',
+            }
+        );
     };
 
     const handleKYCSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        setError('');
-        setSuccess('');
 
         try {
-            // TODO: Upload KYC document and submit
-            console.log('KYC data:', kycData);
-            setTimeout(() => {
-                setSuccess('KYC submitted for verification!');
-                setLoading(false);
-            }, 1000);
+            const formData = new FormData();
+            formData.append('documentType', kycData.documentType);
+            formData.append('documentNumber', kycData.documentNumber);
+            if (kycData.documentImage instanceof File) {
+                formData.append('documentImage', kycData.documentImage);
+            }
+
+            await api.updateProfile({ kyc: kycData });
+            toast.success('KYC submitted for verification!');
+            fetchProfile();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.response?.data?.message || err.message);
+        } finally {
             setLoading(false);
         }
     };
 
     const handleBankSubmit = async (e) => {
         e.preventDefault();
-        setError('');
-        setSuccess('');
 
         if (bankData.accountNumber !== bankData.confirmAccountNumber) {
-            setError('Account numbers do not match');
+            toast.error('Account numbers do not match');
             return;
         }
 
         setLoading(true);
         try {
-            // TODO: Call API to update bank details
-            console.log('Bank data:', bankData);
-            setTimeout(() => {
-                setSuccess('Bank details saved successfully!');
-                setLoading(false);
-            }, 1000);
+            await api.updateProfile({ bankDetails: bankData });
+            toast.success('Bank details saved successfully!');
+            fetchProfile();
         } catch (err) {
-            setError(err.message);
+            toast.error(err.response?.data?.message || err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSecuritySubmit = async (e) => {
+        e.preventDefault();
+        if (securityData.newPassword !== securityData.confirmPassword) {
+            toast.error('Passwords do not match');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            // Mock API call
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            toast.success('Password changed successfully!');
+            setSecurityData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        } catch (err) {
+            toast.error(err.message || 'Failed to change password');
+        } finally {
             setLoading(false);
         }
     };
@@ -110,13 +218,24 @@ export default function ProfilePage() {
         { id: 'personal', label: 'Personal Details', icon: User },
         { id: 'kyc', label: 'KYC Verification', icon: FileText },
         { id: 'bank', label: 'Bank Details', icon: CreditCard },
+        { id: 'security', label: 'Security', icon: Lock },
     ];
 
+    if (isFetching) {
+        return (
+            <div className="p-6 flex items-center justify-center min-h-[400px]">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-nexavvy-cyan"></div>
+            </div>
+        );
+    }
+
     return (
-        <div className="p-6 max-w-4xl mx-auto">
+        <div className="p-6 max-w-4xl mx-auto space-y-6">
+            <Topbar title="User Profile" />
+
             <div className="mb-8">
-                <h1 className="text-3xl font-bold gradient-text mb-2">Complete Your Profile</h1>
-                <p className="text-gray-400">Fill in your details to unlock all features</p>
+                <h1 className="text-3xl font-bold gradient-text mb-2">My Profile</h1>
+                <p className="text-gray-400">Manage your personal information, KYC and bank details</p>
             </div>
 
             {/* Profile Score */}
@@ -124,15 +243,15 @@ export default function ProfilePage() {
                 <div className="flex items-center justify-between">
                     <div>
                         <h3 className="text-lg font-semibold mb-1">Profile Completion</h3>
-                        <p className="text-sm text-gray-400">Complete all sections to increase your score</p>
+                        <p className="text-sm text-gray-400">Complete all sections to unlock all features</p>
                     </div>
                     <div className="text-center">
-                        <div className="text-4xl font-bold gradient-text">25%</div>
+                        <div className="text-4xl font-bold gradient-text">{profileScore}%</div>
                         <p className="text-xs text-gray-400 mt-1">Profile Score</p>
                     </div>
                 </div>
                 <div className="mt-4 bg-nexavvy-dark-secondary rounded-full h-3">
-                    <div className="bg-gradient-nexavvy h-3 rounded-full" style={{ width: '25%' }}></div>
+                    <div className="bg-gradient-nexavvy h-3 rounded-full transition-all duration-500" style={{ width: `${profileScore}%` }}></div>
                 </div>
             </Card>
 
@@ -145,8 +264,8 @@ export default function ProfilePage() {
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
                             className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all whitespace-nowrap ${activeTab === tab.id
-                                    ? 'bg-gradient-nexavvy text-white'
-                                    : 'bg-nexavvy-dark-secondary text-gray-400 hover:text-white'
+                                ? 'bg-gradient-nexavvy text-white'
+                                : 'bg-nexavvy-dark-secondary text-gray-400 hover:text-white'
                                 }`}
                         >
                             <Icon size={20} />
@@ -155,19 +274,6 @@ export default function ProfilePage() {
                     );
                 })}
             </div>
-
-            {/* Messages */}
-            {error && (
-                <div className="mb-6 p-4 bg-red-500/10 border border-red-500 rounded-lg text-red-500 text-sm">
-                    {error}
-                </div>
-            )}
-            {success && (
-                <div className="mb-6 p-4 bg-green-500/10 border border-green-500 rounded-lg text-green-500 text-sm flex items-center gap-2">
-                    <CheckCircle size={16} />
-                    {success}
-                </div>
-            )}
 
             {/* Personal Details Tab */}
             {activeTab === 'personal' && (
@@ -187,6 +293,26 @@ export default function ProfilePage() {
                                 value={personalData.lastName}
                                 onChange={(e) => setPersonalData({ ...personalData, lastName: e.target.value })}
                                 placeholder="Doe"
+                                required
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <Input
+                                label="Email Address"
+                                type="email"
+                                icon={Mail}
+                                value={personalData.email}
+                                readOnly
+                                className="bg-nexavvy-dark opacity-70 cursor-not-allowed"
+                            />
+                            <Input
+                                label="Phone Number"
+                                type="tel"
+                                icon={Phone}
+                                value={personalData.mobile}
+                                onChange={(e) => setPersonalData({ ...personalData, mobile: e.target.value })}
+                                placeholder="+91 XXXXX XXXXX"
                                 required
                             />
                         </div>
@@ -306,8 +432,9 @@ export default function ProfilePage() {
                         </div>
 
                         <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-                            <p className="text-sm text-blue-400">
-                                <strong>Note:</strong> Your KYC will be verified by our admin team within 24-48 hours.
+                            <p className="text-sm text-blue-400 font-medium flex items-center gap-2">
+                                <ShieldCheck size={18} />
+                                <span>Your KYC will be verified by our admin team within 24-48 hours.</span>
                             </p>
                         </div>
 
@@ -393,6 +520,57 @@ export default function ProfilePage() {
 
                         <Button type="submit" className="w-full" disabled={loading}>
                             {loading ? 'Saving...' : 'Save Bank Details'}
+                        </Button>
+                    </form>
+                </Card>
+            )}
+
+            {/* Security Tab */}
+            {activeTab === 'security' && (
+                <Card className="p-6">
+                    <h2 className="text-2xl font-bold mb-6">Account Security</h2>
+                    <form onSubmit={handleSecuritySubmit} className="space-y-4">
+                        <Input
+                            label="Current Password"
+                            type="password"
+                            icon={Lock}
+                            value={securityData.currentPassword}
+                            onChange={(e) => setSecurityData({ ...securityData, currentPassword: e.target.value })}
+                            placeholder="••••••••"
+                            required
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <Input
+                                label="New Password"
+                                type="password"
+                                icon={Lock}
+                                value={securityData.newPassword}
+                                onChange={(e) => setSecurityData({ ...securityData, newPassword: e.target.value })}
+                                placeholder="••••••••"
+                                required
+                            />
+                            <Input
+                                label="Confirm New Password"
+                                type="password"
+                                icon={Lock}
+                                value={securityData.confirmPassword}
+                                onChange={(e) => setSecurityData({ ...securityData, confirmPassword: e.target.value })}
+                                placeholder="••••••••"
+                                required
+                            />
+                        </div>
+
+                        <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg shadow-sm">
+                            <h4 className="text-sm font-semibold text-blue-400 mb-1">Password Requirements:</h4>
+                            <ul className="text-xs text-blue-300/80 list-disc list-inside space-y-1">
+                                <li>Minimum 8 characters long</li>
+                                <li>Include at least one uppercase letter</li>
+                                <li>Include at least one number or special character</li>
+                            </ul>
+                        </div>
+
+                        <Button type="submit" className="w-full" disabled={loading}>
+                            {loading ? 'Updating...' : 'Change Password'}
                         </Button>
                     </form>
                 </Card>

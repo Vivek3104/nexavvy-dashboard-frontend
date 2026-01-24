@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import LeadStatusBadge from './LeadStatusBadge';
 import Badge from '@/components/ui/Badge';
+import EmptyState from '@/components/ui/EmptyState';
 
 export default function LeadsTable({ leads = [], isAdmin = false, onStatusChange }) {
     const [searchTerm, setSearchTerm] = useState('');
