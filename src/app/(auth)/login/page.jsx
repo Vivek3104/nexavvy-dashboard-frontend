@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { api } from '@/lib/apiClient';
@@ -86,10 +87,9 @@ export default function LoginPage() {
                     </div>
                 )}
 
-                <Input
+                <PhoneInput
                     label="WhatsApp / Mobile Number"
-                    type="tel"
-                    placeholder="+919876543210"
+                    placeholder="9876543210"
                     {...register('mobile', {
                         required: 'Mobile number is required'
                     })}

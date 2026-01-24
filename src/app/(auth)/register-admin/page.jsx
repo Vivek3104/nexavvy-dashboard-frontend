@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
 import { Shield, Loader2 } from 'lucide-react';
 import axios from 'axios';
@@ -92,12 +93,11 @@ export default function RegisterAdminPage() {
                             required
                         />
 
-                        <Input
+                        <PhoneInput
                             label="WhatsApp Number"
-                            type="tel"
                             value={formData.mobile}
                             onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                            placeholder="+919876543210"
+                            placeholder="9876543210"
                             required
                         />
 

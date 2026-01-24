@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Textarea from '@/components/ui/Textarea';
 import Select from '@/components/ui/Select';
 import Button from '@/components/ui/Button';
@@ -76,9 +77,8 @@ export default function LeadForm({ onSuccess }) {
                     error={errors.name?.message}
                 />
 
-                <Input
+                <PhoneInput
                     label="Mobile Number *"
-                    type="tel"
                     placeholder="9876543210"
                     {...register('mobile', { required: 'Mobile number is required' })}
                     error={errors.mobile?.message}

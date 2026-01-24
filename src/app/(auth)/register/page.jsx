@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { Loader2, UserPlus } from 'lucide-react';
@@ -39,6 +40,13 @@ export default function RegisterPage() {
         try {
             const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+            console.log('Attempting registration with:', {
+                name: formData.name,
+                email: formData.email,
+                mobile: formData.mobile,
+                apiUrl: `${API_URL}/auth/register`
+            });
+
             const response = await axios.post(`${API_URL}/auth/register`, {
                 name: formData.name,
                 email: formData.email,
@@ -46,10 +54,18 @@ export default function RegisterPage() {
                 password: formData.password,
             });
 
+            console.log('Registration successful:', response.data);
+
             // Redirect to OTP verification with user data
             const { userId, email, mobile } = response.data.data;
             router.push(`/verify-otp?userId=${userId}&email=${encodeURIComponent(email)}&mobile=${encodeURIComponent(mobile)}&purpose=registration`);
         } catch (err) {
+            console.error('Registration error:', {
+                message: err.message,
+                response: err.response?.data,
+                status: err.response?.status,
+                fullError: err
+            });
             setError(err.response?.data?.message || 'Registration failed. Please try again.');
             setLoading(false);
         }
@@ -92,12 +108,11 @@ export default function RegisterPage() {
                         required
                     />
 
-                    <Input
+                    <PhoneInput
                         label="WhatsApp Number"
-                        type="tel"
                         value={formData.mobile}
                         onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                        placeholder="+919876543210"
+                        placeholder="9876543210"
                         required
                     />
 
